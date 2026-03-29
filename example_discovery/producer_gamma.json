@@ -1,0 +1,52 @@
+{
+  "producer_id": "gamma-quant",
+  "display_name": "Gamma Quant",
+  "description": "Degraded crypto producer showing sustained accuracy decline. CUSUM drift detected. Serves as a negative example for consumer audit.",
+  "endpoint_url": null,
+  "repository_url": "https://github.com/example/gamma-quant",
+  "capabilities": [
+    "crypto_signals",
+    "proof_surface",
+    "multi_symbol"
+  ],
+  "symbol_coverage": {
+    "symbols": ["BTC", "ETH"],
+    "symbol_count": 2,
+    "total_signals_emitted": 1200,
+    "total_signals_resolved": 1050
+  },
+  "reputation_summary": {
+    "score": 0.3200,
+    "grade": "F",
+    "accuracy": 0.410,
+    "calibration": 0.28,
+    "n_resolved": 1050,
+    "last_resolved_at": "2026-03-27T08:00:00+00:00"
+  },
+  "proof_summary": {
+    "proof_surface_url": "https://raw.githubusercontent.com/example/gamma-quant/main/proof_surface.json",
+    "freshness_grade": "STALE",
+    "drift_status": "DEGRADED",
+    "last_update_at": "2026-03-25T12:00:00+00:00"
+  },
+  "supported_protocols": {
+    "signal_schema": "1.0.0",
+    "resolution_protocol": "1.0.0",
+    "proof_protocol": "1.0.0"
+  },
+  "liveness": {
+    "heartbeat_interval_seconds": 1800
+  },
+  "registration": {
+    "registered_at": "2026-03-10T06:00:00+00:00",
+    "registrar": "self_attestation",
+    "registration_version": 1
+  },
+  "trust_snapshot": {
+    "trust_score": 0.3800,
+    "trust_grade": "D",
+    "trust_verdict": "DO_NOT_TRUST",
+    "audited_at": "2026-03-28T10:00:00+00:00",
+    "audit_policy": "moderate"
+  }
+}

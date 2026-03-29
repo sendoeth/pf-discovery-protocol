@@ -1,0 +1,52 @@
+{
+  "producer_id": "beta-analytics",
+  "display_name": "Beta Analytics",
+  "description": "Mid-tier equity signal producer. Covers major tech stocks with moderate accuracy. No routing policy.",
+  "endpoint_url": "https://api.beta-analytics.example.com",
+  "repository_url": "https://github.com/example/beta-analytics",
+  "capabilities": [
+    "equity_signals",
+    "proof_surface",
+    "multi_symbol"
+  ],
+  "symbol_coverage": {
+    "symbols": ["NVDA", "AMD", "AVGO", "MRVL", "TSM"],
+    "symbol_count": 5,
+    "total_signals_emitted": 800,
+    "total_signals_resolved": 650
+  },
+  "reputation_summary": {
+    "score": 0.5200,
+    "grade": "C",
+    "accuracy": 0.535,
+    "calibration": 0.62,
+    "n_resolved": 650,
+    "last_resolved_at": "2026-03-29T14:30:00+00:00"
+  },
+  "proof_summary": {
+    "proof_surface_url": "https://raw.githubusercontent.com/example/beta-analytics/main/proof_surface.json",
+    "freshness_grade": "RECENT",
+    "drift_status": "WATCH",
+    "last_update_at": "2026-03-28T18:00:00+00:00"
+  },
+  "supported_protocols": {
+    "signal_schema": "1.0.0",
+    "resolution_protocol": "1.0.0",
+    "proof_protocol": "1.0.0"
+  },
+  "liveness": {
+    "heartbeat_interval_seconds": 3600
+  },
+  "registration": {
+    "registered_at": "2026-03-20T09:00:00+00:00",
+    "registrar": "self_attestation",
+    "registration_version": 1
+  },
+  "trust_snapshot": {
+    "trust_score": 0.6100,
+    "trust_grade": "C",
+    "trust_verdict": "TRUST_WITH_CAUTION",
+    "audited_at": "2026-03-28T12:00:00+00:00",
+    "audit_policy": "moderate"
+  }
+}

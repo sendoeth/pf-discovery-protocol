@@ -1,0 +1,18 @@
+{
+  "description": "Consumer query: Find any producer covering both BTC and ETH, with at least 100 resolved signals, sorted by accuracy (n_resolved as proxy).",
+  "query": {
+    "filters": {
+      "symbols": ["BTC", "ETH"],
+      "min_resolved_signals": 100
+    },
+    "sort_by": "n_resolved",
+    "sort_order": "desc",
+    "limit": 10
+  },
+  "expected_result": {
+    "total_matching": 3,
+    "returned": 3,
+    "producers": ["epsilon-macro", "alpha-signals", "gamma-quant"],
+    "explanation": "epsilon-macro (7200), alpha-signals (3440), gamma-quant (1050). beta-analytics excluded (no BTC/ETH). delta-fx excluded (no BTC/ETH). gamma-quant included despite DEGRADED drift because no drift filter applied — consumer must audit separately."
+  }
+}

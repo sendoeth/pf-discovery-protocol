@@ -1,0 +1,20 @@
+{
+  "description": "Consumer query: Find crypto signal producers with at least B grade reputation, ALIVE liveness, and stable drift.",
+  "query": {
+    "filters": {
+      "min_reputation_grade": "B",
+      "capability_tags": ["crypto_signals"],
+      "liveness_grade": "ALIVE",
+      "max_drift_status": "WATCH"
+    },
+    "sort_by": "reputation_score",
+    "sort_order": "desc",
+    "limit": 10
+  },
+  "expected_result": {
+    "total_matching": 2,
+    "returned": 2,
+    "producers": ["epsilon-macro", "alpha-signals"],
+    "explanation": "gamma-quant excluded (F grade, DEGRADED drift). delta-fx excluded (no crypto_signals capability). beta-analytics excluded (no crypto_signals, C grade). Only alpha-signals (B) and epsilon-macro (A) match all filters."
+  }
+}

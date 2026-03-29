@@ -1,0 +1,566 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sendoeth/pf-discovery-protocol/discovery_protocol.json",
+  "title": "Post Fiat Discovery Protocol",
+  "description": "JSON Schema defining producer registry entries, capability advertisement, liveness heartbeat semantics, reputation summary embedding, and consumer discovery queries for the Post Fiat signal ecosystem.",
+  "type": "object",
+
+  "$defs": {
+
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version string (MAJOR.MINOR.PATCH)."
+    },
+
+    "iso8601": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp with timezone."
+    },
+
+    "reputation_grade": {
+      "type": "string",
+      "enum": ["A", "B", "C", "D", "F"],
+      "description": "Producer reputation grade. Matches pf-resolution-protocol reputation_formula.json grade thresholds: A(>=0.80), B(>=0.65), C(>=0.50), D(>=0.35), F(<0.35)."
+    },
+
+    "freshness_grade": {
+      "type": "string",
+      "enum": ["LIVE", "RECENT", "STALE", "EXPIRED", "UNKNOWN"],
+      "description": "Proof surface freshness grade. Matches pf-proof-protocol proof_protocol.json freshness_grade enum. UNKNOWN added for discovery context when proof surface is unavailable."
+    },
+
+    "drift_status": {
+      "type": "string",
+      "enum": ["STABLE", "WATCH", "DRIFTING", "DEGRADED", "UNKNOWN"],
+      "description": "CUSUM drift detector status. Matches pf-proof-protocol proof_protocol.json drift_status enum. UNKNOWN added for discovery context."
+    },
+
+    "trust_verdict": {
+      "type": "string",
+      "enum": ["TRUST", "TRUST_WITH_CAUTION", "INSUFFICIENT_EVIDENCE", "DO_NOT_TRUST", "NOT_AUDITED"],
+      "description": "Consumer trust assessment verdict. Matches pf-consumer-audit audit_protocol.json verdict enum. NOT_AUDITED added for producers not yet audited."
+    },
+
+    "liveness_grade": {
+      "type": "string",
+      "enum": ["ALIVE", "DEGRADED", "UNRESPONSIVE", "UNKNOWN"],
+      "description": "Producer liveness status based on heartbeat freshness. ALIVE: heartbeat within interval. DEGRADED: heartbeat within 2x interval. UNRESPONSIVE: heartbeat beyond 2x interval or never received. UNKNOWN: no heartbeat configured."
+    },
+
+    "capability_tag": {
+      "type": "string",
+      "enum": [
+        "crypto_signals",
+        "equity_signals",
+        "forex_signals",
+        "regime_detection",
+        "routing_policy",
+        "weak_symbol_policy",
+        "proof_surface",
+        "forward_testing",
+        "multi_symbol",
+        "single_symbol"
+      ],
+      "description": "Capability tag advertising producer features. Used by consumers to filter discovery queries."
+    },
+
+    "symbol_coverage": {
+      "type": "object",
+      "description": "Symbols the producer covers with signal counts and accuracy summaries.",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]+$",
+            "maxLength": 20
+          },
+          "description": "List of symbols the producer emits signals for. Pattern matches pf-signal-schema symbol field."
+        },
+        "symbol_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of distinct symbols covered."
+        },
+        "total_signals_emitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total signals emitted across all symbols."
+        },
+        "total_signals_resolved": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total signals resolved across all symbols."
+        }
+      },
+      "required": ["symbols", "symbol_count"]
+    },
+
+    "reputation_summary": {
+      "type": "object",
+      "description": "Embedded reputation summary from the producer's proof surface. Cross-references pf-resolution-protocol reputation_formula.json fields.",
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Composite reputation score (0.0-1.0). Computed per pf-resolution-protocol reputation_formula.json."
+        },
+        "grade": {
+          "$ref": "#/$defs/reputation_grade",
+          "description": "Reputation grade derived from score."
+        },
+        "accuracy": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Binary accuracy (correct predictions / total resolved)."
+        },
+        "calibration": {
+          "type": ["number", "null"],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Calibration quality component. Null if insufficient data."
+        },
+        "n_resolved": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of resolved signals used to compute reputation."
+        },
+        "last_resolved_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "Timestamp of most recently resolved signal. Cross-references pf-proof-protocol freshness.last_resolved_at."
+        }
+      },
+      "required": ["score", "grade", "accuracy", "n_resolved"]
+    },
+
+    "proof_summary": {
+      "type": "object",
+      "description": "Summary of the producer's proof surface status. Cross-references pf-proof-protocol proof_protocol.json.",
+      "properties": {
+        "proof_surface_url": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL where the producer's proof surface JSON can be fetched. Null if not publicly hosted."
+        },
+        "freshness_grade": {
+          "$ref": "#/$defs/freshness_grade",
+          "description": "Current freshness of proof surface."
+        },
+        "drift_status": {
+          "$ref": "#/$defs/drift_status",
+          "description": "Current CUSUM drift detector status."
+        },
+        "last_update_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "When the proof surface was last updated."
+        }
+      },
+      "required": ["freshness_grade", "drift_status"]
+    },
+
+    "supported_protocols": {
+      "type": "object",
+      "description": "Protocol versions the producer supports. Each key is a companion protocol name, value is the version implemented.",
+      "properties": {
+        "signal_schema": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-signal-schema version. Required for all producers."
+        },
+        "resolution_protocol": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-resolution-protocol version."
+        },
+        "routing_protocol": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-routing-protocol version."
+        },
+        "aggregation_protocol": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-aggregation-protocol version."
+        },
+        "proof_protocol": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-proof-protocol version."
+        },
+        "lifecycle_pipeline": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-lifecycle-pipeline version."
+        },
+        "consumer_audit": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-consumer-audit version."
+        },
+        "discovery_protocol": {
+          "$ref": "#/$defs/semver",
+          "description": "pf-discovery-protocol version (this protocol)."
+        }
+      },
+      "required": ["signal_schema"]
+    },
+
+    "liveness_config": {
+      "type": "object",
+      "description": "Heartbeat configuration for liveness monitoring. Producers declare their expected heartbeat interval; the registry downgrades producers that miss heartbeats.",
+      "properties": {
+        "heartbeat_interval_seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "Expected interval between heartbeats in seconds. Registry marks producer DEGRADED after 1x interval missed, UNRESPONSIVE after 2x."
+        },
+        "last_heartbeat_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "Timestamp of most recent heartbeat received by registry."
+        },
+        "liveness_grade": {
+          "$ref": "#/$defs/liveness_grade",
+          "description": "Current liveness grade computed by registry."
+        },
+        "consecutive_misses": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of consecutive missed heartbeat windows."
+        }
+      },
+      "required": ["heartbeat_interval_seconds"]
+    },
+
+    "registration_metadata": {
+      "type": "object",
+      "description": "Metadata recorded at registration time.",
+      "properties": {
+        "registered_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "When the producer first registered with this registry."
+        },
+        "last_updated_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "When the producer's registration was last updated."
+        },
+        "registrar": {
+          "type": "string",
+          "enum": ["self_attestation", "registry_verified", "consumer_nominated"],
+          "description": "How the producer was registered. self_attestation: producer registered themselves. registry_verified: registry operator validated the producer. consumer_nominated: a consumer requested inclusion."
+        },
+        "registration_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Monotonically increasing version number. Increments on each registration update."
+        }
+      },
+      "required": ["registered_at", "registrar", "registration_version"]
+    },
+
+    "producer_entry": {
+      "type": "object",
+      "description": "A single producer's registry entry containing identity, capabilities, reputation summary, liveness state, and registration metadata.",
+      "properties": {
+        "producer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Unique producer identifier. Matches pf-signal-schema producer_id field."
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Human-readable producer name."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Brief description of the producer's signal strategy and coverage."
+        },
+        "endpoint_url": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "Base URL for the producer's signal API or proof surface. Null if the producer uses push-only delivery."
+        },
+        "repository_url": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL to the producer's public repository (e.g., GitHub) containing proof artifacts."
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capability_tag"
+          },
+          "uniqueItems": true,
+          "description": "Capability tags advertising producer features."
+        },
+        "symbol_coverage": {
+          "$ref": "#/$defs/symbol_coverage",
+          "description": "Symbols the producer covers."
+        },
+        "reputation_summary": {
+          "$ref": "#/$defs/reputation_summary",
+          "description": "Embedded reputation summary."
+        },
+        "proof_summary": {
+          "$ref": "#/$defs/proof_summary",
+          "description": "Proof surface status summary."
+        },
+        "supported_protocols": {
+          "$ref": "#/$defs/supported_protocols",
+          "description": "Protocol versions the producer supports."
+        },
+        "liveness": {
+          "$ref": "#/$defs/liveness_config",
+          "description": "Heartbeat and liveness configuration."
+        },
+        "registration": {
+          "$ref": "#/$defs/registration_metadata",
+          "description": "Registration metadata."
+        },
+        "trust_snapshot": {
+          "type": "object",
+          "description": "Most recent consumer audit trust assessment, if available. Cross-references pf-consumer-audit audit_protocol.json trust_grade.",
+          "properties": {
+            "trust_score": {
+              "type": ["number", "null"],
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Composite trust score from pf-consumer-audit."
+            },
+            "trust_grade": {
+              "$ref": "#/$defs/reputation_grade",
+              "description": "Trust grade (A-F)."
+            },
+            "trust_verdict": {
+              "$ref": "#/$defs/trust_verdict",
+              "description": "Trust verdict."
+            },
+            "audited_at": {
+              "$ref": "#/$defs/iso8601",
+              "description": "When the trust assessment was performed."
+            },
+            "audit_policy": {
+              "type": "string",
+              "enum": ["conservative", "moderate", "permissive"],
+              "description": "Trust policy used for the assessment. Matches pf-consumer-audit policy enum."
+            }
+          }
+        }
+      },
+      "required": [
+        "producer_id",
+        "capabilities",
+        "symbol_coverage",
+        "reputation_summary",
+        "supported_protocols",
+        "liveness",
+        "registration"
+      ]
+    },
+
+    "discovery_query": {
+      "type": "object",
+      "description": "Consumer-side discovery query with optional filters and sort criteria.",
+      "properties": {
+        "filters": {
+          "type": "object",
+          "description": "Optional filters to narrow discovery results.",
+          "properties": {
+            "min_reputation_grade": {
+              "$ref": "#/$defs/reputation_grade",
+              "description": "Minimum reputation grade (inclusive). Producers below this grade are excluded."
+            },
+            "min_reputation_score": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Minimum reputation score (inclusive)."
+            },
+            "capability_tags": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/capability_tag"
+              },
+              "description": "Required capability tags. Producer must have ALL listed tags."
+            },
+            "symbols": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]+$"
+              },
+              "description": "Required symbols. Producer must cover ALL listed symbols."
+            },
+            "liveness_grade": {
+              "$ref": "#/$defs/liveness_grade",
+              "description": "Minimum liveness grade. ALIVE > DEGRADED > UNRESPONSIVE > UNKNOWN."
+            },
+            "min_schema_version": {
+              "$ref": "#/$defs/semver",
+              "description": "Minimum pf-signal-schema version the producer must support."
+            },
+            "trust_verdict": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/trust_verdict"
+              },
+              "description": "Acceptable trust verdicts. Producer must have one of the listed verdicts."
+            },
+            "max_drift_status": {
+              "$ref": "#/$defs/drift_status",
+              "description": "Maximum acceptable drift status. STABLE < WATCH < DRIFTING < DEGRADED."
+            },
+            "min_resolved_signals": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum number of resolved signals."
+            }
+          }
+        },
+        "sort_by": {
+          "type": "string",
+          "enum": [
+            "reputation_score",
+            "reputation_grade",
+            "n_resolved",
+            "liveness_grade",
+            "last_resolved_at",
+            "registered_at"
+          ],
+          "default": "reputation_score",
+          "description": "Field to sort results by."
+        },
+        "sort_order": {
+          "type": "string",
+          "enum": ["desc", "asc"],
+          "default": "desc",
+          "description": "Sort direction."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 50,
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Number of results to skip (pagination)."
+        }
+      }
+    },
+
+    "discovery_response": {
+      "type": "object",
+      "description": "Response to a consumer discovery query.",
+      "properties": {
+        "query": {
+          "$ref": "#/$defs/discovery_query",
+          "description": "The query that produced this response."
+        },
+        "total_matching": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of producers matching the filters (before pagination)."
+        },
+        "returned": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of producers returned in this response (after pagination)."
+        },
+        "producers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/producer_entry"
+          },
+          "description": "Matching producer entries, sorted and paginated."
+        },
+        "registry_meta": {
+          "type": "object",
+          "properties": {
+            "registry_version": {
+              "$ref": "#/$defs/semver"
+            },
+            "total_registered": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "queried_at": {
+              "$ref": "#/$defs/iso8601"
+            }
+          }
+        }
+      },
+      "required": ["total_matching", "returned", "producers"]
+    },
+
+    "heartbeat_request": {
+      "type": "object",
+      "description": "Heartbeat request sent by a producer to maintain liveness.",
+      "properties": {
+        "producer_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Producer identifier."
+        },
+        "timestamp": {
+          "$ref": "#/$defs/iso8601",
+          "description": "Heartbeat timestamp."
+        },
+        "reputation_summary": {
+          "$ref": "#/$defs/reputation_summary",
+          "description": "Optional updated reputation summary. If provided, overwrites the registry entry."
+        },
+        "proof_summary": {
+          "$ref": "#/$defs/proof_summary",
+          "description": "Optional updated proof summary."
+        }
+      },
+      "required": ["producer_id", "timestamp"]
+    },
+
+    "registry": {
+      "type": "object",
+      "description": "Top-level registry containing all registered producers and registry metadata.",
+      "properties": {
+        "registry_version": {
+          "$ref": "#/$defs/semver",
+          "description": "Version of the registry data format."
+        },
+        "protocol_version": {
+          "$ref": "#/$defs/semver",
+          "description": "Version of the discovery protocol schema."
+        },
+        "created_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "When the registry was first created."
+        },
+        "last_modified_at": {
+          "$ref": "#/$defs/iso8601",
+          "description": "When the registry was last modified."
+        },
+        "producers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/producer_entry"
+          },
+          "description": "Map of producer_id to producer entry."
+        },
+        "total_registered": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of registered producers."
+        }
+      },
+      "required": ["registry_version", "protocol_version", "producers", "total_registered"]
+    }
+  },
+
+  "properties": {
+    "registry": {
+      "$ref": "#/$defs/registry"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "Consumer comparison: Side-by-side comparison of the three crypto producers to decide which to consume.",
+  "compare_ids": ["alpha-signals", "gamma-quant", "epsilon-macro"],
+  "expected_comparison": {
+    "n_compared": 3,
+    "rankings": {
+      "by_reputation": ["epsilon-macro", "alpha-signals", "gamma-quant"],
+      "by_accuracy": ["epsilon-macro", "alpha-signals", "gamma-quant"],
+      "by_volume": ["epsilon-macro", "alpha-signals", "gamma-quant"]
+    },
+    "overlap": {
+      "common_symbols": ["BTC", "ETH"],
+      "all_symbols": ["BTC", "ETH", "LINK", "SOL", "NVDA", "AMD", "AVGO"]
+    },
+    "recommendation": {
+      "best_overall": "epsilon-macro",
+      "reason": "Highest reputation (A, 0.820), liveness ALIVE, drift STABLE"
+    },
+    "explanation": "epsilon-macro dominates on all dimensions. alpha-signals is a solid second choice (B grade, STABLE drift). gamma-quant should NOT be consumed (F grade, DEGRADED drift, DO_NOT_TRUST)."
+  }
+}

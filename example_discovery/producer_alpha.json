@@ -1,0 +1,61 @@
+{
+  "producer_id": "alpha-signals",
+  "display_name": "Alpha Signals",
+  "description": "Crypto signal producer with regime detection and weak symbol policy. BTC/ETH/SOL/LINK coverage. Forward-tested with proof surface.",
+  "endpoint_url": "https://api.alpha-signals.example.com",
+  "repository_url": "https://github.com/example/alpha-signals",
+  "capabilities": [
+    "crypto_signals",
+    "regime_detection",
+    "routing_policy",
+    "weak_symbol_policy",
+    "proof_surface",
+    "forward_testing",
+    "multi_symbol"
+  ],
+  "symbol_coverage": {
+    "symbols": ["BTC", "ETH", "SOL", "LINK"],
+    "symbol_count": 4,
+    "total_signals_emitted": 3804,
+    "total_signals_resolved": 3440
+  },
+  "reputation_summary": {
+    "score": 0.6688,
+    "grade": "B",
+    "accuracy": 0.588,
+    "calibration": 0.87,
+    "n_resolved": 3440,
+    "last_resolved_at": "2026-03-29T19:45:00+00:00"
+  },
+  "proof_summary": {
+    "proof_surface_url": "https://raw.githubusercontent.com/example/alpha-signals/main/proof_surface.json",
+    "freshness_grade": "LIVE",
+    "drift_status": "STABLE",
+    "last_update_at": "2026-03-29T20:00:00+00:00"
+  },
+  "supported_protocols": {
+    "signal_schema": "1.0.0",
+    "resolution_protocol": "1.0.0",
+    "routing_protocol": "1.0.0",
+    "aggregation_protocol": "1.0.0",
+    "proof_protocol": "1.0.0",
+    "lifecycle_pipeline": "1.0.0",
+    "consumer_audit": "1.0.0",
+    "discovery_protocol": "1.0.0"
+  },
+  "liveness": {
+    "heartbeat_interval_seconds": 900
+  },
+  "registration": {
+    "registered_at": "2026-03-15T12:00:00+00:00",
+    "registrar": "self_attestation",
+    "registration_version": 1
+  },
+  "trust_snapshot": {
+    "trust_score": 0.9305,
+    "trust_grade": "A",
+    "trust_verdict": "TRUST",
+    "audited_at": "2026-03-29T20:15:00+00:00",
+    "audit_policy": "moderate"
+  }
+}

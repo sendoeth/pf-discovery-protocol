@@ -1,0 +1,48 @@
+{
+  "producer_id": "delta-fx",
+  "display_name": "Delta FX",
+  "description": "Forex signal producer. Single symbol (EURUSD). Cold start phase with limited track record.",
+  "endpoint_url": "https://api.delta-fx.example.com",
+  "repository_url": null,
+  "capabilities": [
+    "forex_signals",
+    "single_symbol"
+  ],
+  "symbol_coverage": {
+    "symbols": ["EURUSD"],
+    "symbol_count": 1,
+    "total_signals_emitted": 45,
+    "total_signals_resolved": 30
+  },
+  "reputation_summary": {
+    "score": 0.5800,
+    "grade": "C",
+    "accuracy": 0.600,
+    "calibration": null,
+    "n_resolved": 30,
+    "last_resolved_at": "2026-03-29T16:00:00+00:00"
+  },
+  "proof_summary": {
+    "freshness_grade": "LIVE",
+    "drift_status": "STABLE",
+    "last_update_at": "2026-03-29T16:30:00+00:00"
+  },
+  "supported_protocols": {
+    "signal_schema": "1.0.0"
+  },
+  "liveness": {
+    "heartbeat_interval_seconds": 600
+  },
+  "registration": {
+    "registered_at": "2026-03-28T10:00:00+00:00",
+    "registrar": "consumer_nominated",
+    "registration_version": 1
+  },
+  "trust_snapshot": {
+    "trust_score": null,
+    "trust_grade": "C",
+    "trust_verdict": "INSUFFICIENT_EVIDENCE",
+    "audited_at": "2026-03-29T12:00:00+00:00",
+    "audit_policy": "moderate"
+  }
+}
